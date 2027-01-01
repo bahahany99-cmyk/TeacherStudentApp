@@ -51,6 +51,7 @@ class TeacherFilter {
     this.subject,
     this.stage,
     this.governorate,
+    this.district,
     this.delivery = TeacherDeliveryFilter.any,
     this.sort = TeacherSort.recommended,
   });
@@ -70,6 +71,9 @@ class TeacherFilter {
   /// محافظة محددة — `null` تعني كل المحافظات.
   final String? governorate;
 
+  /// مركز/حي محدّد داخل المحافظة (فلتر اختياري، P33). `null` = كل المراكز.
+  final String? district;
+
   final TeacherDeliveryFilter delivery;
   final TeacherSort sort;
 
@@ -79,6 +83,7 @@ class TeacherFilter {
       subject != null ||
       stage != null ||
       governorate != null ||
+      district != null ||
       delivery != TeacherDeliveryFilter.any ||
       sort != TeacherSort.recommended;
 
@@ -95,6 +100,9 @@ class TeacherFilter {
       count++;
     }
     if (governorate != null) {
+      count++;
+    }
+    if (district != null) {
       count++;
     }
     if (delivery != TeacherDeliveryFilter.any) {
@@ -116,6 +124,7 @@ class TeacherFilter {
     Object? subject = _keep,
     Object? stage = _keep,
     Object? governorate = _keep,
+    Object? district = _keep,
     TeacherDeliveryFilter? delivery,
     TeacherSort? sort,
   }) {
@@ -126,6 +135,7 @@ class TeacherFilter {
       governorate: governorate == _keep
           ? this.governorate
           : governorate as String?,
+      district: district == _keep ? this.district : district as String?,
       delivery: delivery ?? this.delivery,
       sort: sort ?? this.sort,
     );
@@ -141,6 +151,7 @@ class TeacherFilter {
         other.subject == subject &&
         other.stage == stage &&
         other.governorate == governorate &&
+        other.district == district &&
         other.delivery == delivery &&
         other.sort == sort;
   }
@@ -151,6 +162,7 @@ class TeacherFilter {
     subject,
     stage,
     governorate,
+    district,
     delivery,
     sort,
   );
@@ -158,7 +170,8 @@ class TeacherFilter {
   @override
   String toString() =>
       'TeacherFilter(query: $query, subject: $subject, stage: $stage, '
-      'governorate: $governorate, delivery: $delivery, sort: $sort)';
+      'governorate: $governorate, district: $district, '
+      'delivery: $delivery, sort: $sort)';
 }
 
 /// نتيجة استكشاف المدرسين: الظاهرون + إجمالي ما ورد من المصدر.

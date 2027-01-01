@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:teacher_student_app/app/router/route_paths.dart';
 import 'package:teacher_student_app/core/theme/app_colors.dart';
@@ -266,6 +267,31 @@ class _MyProfileBody extends StatelessWidget {
                 icon: Icons.notes_outlined,
                 label: 'النبذة',
                 value: profile.bio,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final String shareText =
+                      '${profile.displayName} — ${profile.subject} '
+                      '(${profile.stage})'
+                      '\n${profile.isOnline ? 'أونلاين' : 'حضوري'} • '
+                      '${profile.locationLabel}'
+                      '${profile.priceHint != null ? '\n'
+                          'السعر: ${profile.priceHint}'
+                          : ''}'
+                      '\n(احجز حصتك أو انضم للمجموعات عبر تطبيق درسلي Darsly)';
+                  await Clipboard.setData(ClipboardData(text: shareText));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content:
+                            Text('تم نسخ بيانات ملفك — شاركها على واتساب أو تليجرام'),
+                      ),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.share_outlined, size: 18),
+                label: const Text('مشاركة ملفي مع الطلاب'),
               ),
             ],
           ),

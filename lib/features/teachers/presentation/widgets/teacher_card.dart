@@ -4,6 +4,7 @@ import 'package:teacher_student_app/core/theme/app_colors.dart';
 import 'package:teacher_student_app/core/theme/app_spacing.dart';
 import 'package:teacher_student_app/core/widgets/app_card.dart';
 import 'package:teacher_student_app/core/widgets/pill_chip.dart';
+import 'package:teacher_student_app/core/widgets/user_avatar_view.dart';
 import 'package:teacher_student_app/data/models/teacher_profile.dart';
 
 /// بطاقة عرض ملف مدرس — على نمط المرجع البصري المعتمد (نسخة 2).
@@ -49,18 +50,24 @@ class TeacherCard extends StatelessWidget {
           children: <Widget>[
             Row(
               children: <Widget>[
-                if (teacher.isFeatured)
-                  const PillBadge(
-                    label: 'مدرس مميز',
-                    icon: Icons.workspace_premium_outlined,
-                    color: AppColors.accent,
-                  )
-                else
-                  PillChip(
-                    label: teacher.stage,
-                    dense: true,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                Wrap(
+                  spacing: AppSpacing.xxs,
+                  runSpacing: AppSpacing.xxs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    if (teacher.isFeatured)
+                      const PillBadge(
+                        label: 'مدرس مميز',
+                        icon: Icons.workspace_premium_outlined,
+                        color: AppColors.accent,
+                      ),
+                    PillChip(
+                      label: teacher.stage,
+                      dense: true,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
                 const Spacer(),
                 Icon(
                   Icons.favorite_border,
@@ -73,16 +80,11 @@ class TeacherCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                CircleAvatar(
-                  radius: AppSpacing.avatarMd / 2,
-                  backgroundColor: theme.colorScheme.primary.withAlpha(26),
-                  child: Text(
-                    teacher.initials,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                UserAvatarLoader(
+                  userId: teacher.id,
+                  initials: teacher.initials,
+                  size: AppSpacing.avatarMd,
+                  semanticLabel: 'صورة ${teacher.displayName}',
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
@@ -100,10 +102,13 @@ class TeacherCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: AppSpacing.xxs),
-                          Icon(
-                            Icons.verified_rounded,
-                            size: 16,
-                            color: theme.colorScheme.primary,
+                          const Tooltip(
+                            message: 'مدرس موثّق',
+                            child: Icon(
+                              Icons.verified_rounded,
+                              size: 17,
+                              color: AppColors.statusAccepted,
+                            ),
                           ),
                         ],
                       ),
@@ -176,7 +181,8 @@ class TeacherCard extends StatelessWidget {
                   value: teacher.reviewsCount == 0
                       ? 'جديد'
                       : '${teacher.reviewsCount}',
-                  label: 'مراجعة',
+                  label:
+                      teacher.reviewsCount == 0 ? 'انضم حديثًا' : 'مراجعة',
                 ),
               ],
             ),

@@ -252,7 +252,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
               children: <Widget>[
                 const SectionHeader(
                   title: 'مدرسون مميزون',
-                  subtitle: 'يُدار التمييز من الإدارة فقط',
+                  subtitle: '5 أونلاين و 5 أوفلاين — تتجدّد أسبوعيًا',
                 ),
                 AsyncView<List<TeacherProfile>>(
                   load: () =>
@@ -260,11 +260,38 @@ class _TeachersScreenState extends State<TeachersScreen> {
                   builder:
                       (BuildContext context, List<TeacherProfile> featured) {
                         if (featured.isEmpty) {
-                          return const EmptyState(
-                            icon: Icons.workspace_premium_outlined,
-                            title: 'لا يوجد مدرسون مميزون حاليًا',
-                            message: 'يُختار المميزون أسبوعيًا؛ تصفّح كل '
-                                'المدرسين في القائمة أدناه.',
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.md,
+                                vertical: AppSpacing.sm,
+                              ),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.surfaceContainerHighest
+                                    .withAlpha(110),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Row(
+                                children: <Widget>[
+                                  Icon(
+                                    Icons.workspace_premium_outlined,
+                                    color: theme.colorScheme.primary,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: AppSpacing.xs),
+                                  Expanded(
+                                    child: Text(
+                                      'لا يوجد مدرسون مميزون حاليًا — '
+                                      'تصفّح كل المدرسين بالأسفل',
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           );
                         }
                         return FeaturedTeachersCarousel(
@@ -284,6 +311,17 @@ class _TeachersScreenState extends State<TeachersScreen> {
                   governorates: TeacherDiscoveryRules.governorateOptions(
                     _universe,
                     extra: _lastResults,
+                  ),
+                  // (P33 — الفلاتر المتقدمة) مصادر الخيارات: نفس المصدرين،
+                  // فتُعرض الخيارات التي توجد فعلًا في البيانات.
+                  districts: TeacherDiscoveryRules.districtOptions(
+                    <TeacherProfile>[..._universe, ..._lastResults],
+                  ),
+                  subjects: TeacherDiscoveryRules.subjectOptions(
+                    <TeacherProfile>[..._universe, ..._lastResults],
+                  ),
+                  stages: TeacherDiscoveryRules.stageOptions(
+                    <TeacherProfile>[..._universe, ..._lastResults],
                   ),
                   governoratesLoading: _universeLoading,
                   // (P29) التمييز بين «لا محافظات في البيانات» و«فشل التحميل»:

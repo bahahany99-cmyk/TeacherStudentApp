@@ -107,8 +107,14 @@ abstract final class FeaturedRules {
     required DateTime now,
     int perSegment = slotsPerSegment,
   }) {
+    // «مدرسون مميزون» قسم حصري لنظام التمييز/المزاد المدفوع فقط: لا ندخل
+    // المدرسين الموثّقين العاديين كـ Fallback مجاني. المطلوب `isFeatured`
+    // (مدرس فاز بمزاد التمييز هذا الأسبوع) لا مجرد «موثّق».
     final List<TeacherProfile> visible = pool
-        .where((TeacherProfile teacher) => teacher.isVisibleToStudents)
+        .where(
+          (TeacherProfile teacher) =>
+              teacher.isVisibleToStudents && teacher.isFeatured,
+        )
         .toList(growable: false);
 
     final List<TeacherProfile> allOnline = rotated(

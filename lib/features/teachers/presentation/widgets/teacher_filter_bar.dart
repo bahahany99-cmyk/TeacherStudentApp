@@ -45,12 +45,24 @@ class TeacherFilterBar extends StatefulWidget {
     this.governoratesLoading = false,
     this.governoratesFailed = false,
     this.onRetryGovernorates,
+    this.districts = const <String>[],
+    this.subjects = const <String>[],
+    this.stages = const <String>[],
   });
 
   final TeacherFilter filter;
 
   /// المحافظات الموجودة فعلًا في البيانات (لا قائمة نظرية).
   final List<String> governorates;
+
+  /// المراكز/الأحياء الموجودة فعلًا في البيانات (فلتر اختياري، P33).
+  final List<String> districts;
+
+  /// المواد الموجودة فعلًا في البيانات — للفلتر المتقدم (P33).
+  final List<String> subjects;
+
+  /// المراحل الموجودة فعلًا في البيانات — للفلتر المتقدم (P33).
+  final List<String> stages;
 
   /// هل ما زالت قراءة المحافظات جارية؟ يُستخدم لعرض سطر انتظار **بنفس
   /// الارتفاع** بدل صف فارغ يقفز حين تصل البيانات.
@@ -124,6 +136,157 @@ class _TeacherFilterBarState extends State<TeacherFilterBar> {
       next == TeacherDeliveryFilter.online
           ? widget.filter.copyWith(delivery: next, governorate: null)
           : widget.filter.copyWith(delivery: next),
+    );
+  }
+
+  /// فتح «الفلاتر المتقدم» (P33): قائمة منسدلة تحتوي المادة، والمرحلة، المركز،
+  /// المنطقة، والترتيب، مع زر «مسح الكل». يعمل محليًا في Dart — لا استعلام
+  /// مركّب، تُطبَّق الخيارات في العميل عبر `TeacherDiscoveryRules`.
+  void _openAdvancedFilter(TeacherFilter filter) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (BuildContext context) {
+        return SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.xs,
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                ),
+                child: Row(
+                  children: <Widget>[
+                    const Text(
+                      'الفلاتر المتقدم',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                    ),
+                    const Spacer(),
+                    if (filter.isActive)
+                      TextButton(
+                        onPressed: () {
+                          _debounce?.cancel();
+                          _query.clear();
+                          widget.onChanged(filter.cleared());
+                          Navigator.of(context).pop();
+                        },
+                        child: const Text('مسح الكل'),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.only(
+                    left: AppSpacing.md,
+                    right: AppSpacing.md,
+                    bottom: AppSpacing.md,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _section('المادة', filter.subject, widget.subjects,
+                          (String? value) => widget.onChanged(
+                                filter.copyWith(subject: value),
+                              )),
+                      _section('المرحلة', filter.stage, widget.stages,
+                          (String? value) => widget.onChanged(
+                                filter.copyWith(stage: value),
+                              )),
+                      _section('المركز', filter.governorate, widget.governorates,
+                          (String? value) => widget.onChanged(
+                                filter.copyWith(governorate: value),
+                              )),
+                      _section('المنطقة', filter.district, widget.districts,
+                          (String? value) => widget.onChanged(
+                                filter.copyWith(district: value),
+                              )),
+                      _section(
+                        'الترتيب',
+                        null,
+                        TeacherSort.values
+                            .map((TeacherSort s) => s.label)
+                            .toList(),
+                        (String? value) => widget.onChanged(filter.copyWith(
+                              sort: TeacherSort.values
+                                  .firstWhere((TeacherSort s) =>
+                                      s.label == value),
+                            )),
+                      ),
+                      _section('عن بُعد / حضوري', null,
+                          TeacherDeliveryFilter.values
+                              .map((TeacherDeliveryFilter d) => d.label)
+                              .toList(),
+                          (String? value) => _setDeliveryFromSheet(
+                                filter,
+                                TeacherDeliveryFilter.values.firstWhere(
+                                  (TeacherDeliveryFilter d) =>
+                                      d.label == value,
+                                ),
+                              )),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// تطبيق طريقة التقديم من القائمة المنسدلة، مع إبطال المحافظة عند «عن بُعد».
+  void _setDeliveryFromSheet(TeacherFilter filter, TeacherDeliveryFilter next) {
+    widget.onChanged(
+      next == TeacherDeliveryFilter.online
+          ? filter.copyWith(delivery: next, governorate: null)
+          : filter.copyWith(delivery: next),
+    );
+  }
+
+  /// قسم واحد من الفلاتر المتقدمة: عنوان + صف أفقي من الحبات القابلة للتمرير.
+  Widget _section(
+    String title,
+    String? selected,
+    List<String> options,
+    void Function(String? value) onPick,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+          child: Text(
+            title,
+            style: Theme.of(context)
+                .textTheme
+                .titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+        PillRow(
+          children: <Widget>[
+            // حبة «الكل»: مختارة عند عدم وجود اختيار، وتُفرّغ عند النقر إن وُجد.
+            PillChip(
+              label: selected == null ? 'الكل' : selected,
+              selected: selected == null,
+              onTap: selected == null ? null : () => onPick(null),
+            ),
+            for (final String option in options)
+              PillChip(
+                label: option,
+                selected: selected == option,
+                onTap: () => onPick(option),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+      ],
     );
   }
 
@@ -253,6 +416,18 @@ class _TeacherFilterBarState extends State<TeacherFilterBar> {
                   widget.onChanged(filter.cleared());
                 },
               ),
+            // «الفلاتر المتقدم» (P33): زر بعدّاد نشط يفتح القائمة المنسدلة
+            // (المادة، المرحلة، المركز، المنطقة، الترتيب). يُعرض دائمًا، ويُبرز
+            // العدد المختار عند وجود فلاتر.
+            PillChip(
+              key: const Key('advanced-filter-button'),
+              label: filter.activeCount > 0
+                  ? 'فلاتر (${filter.activeCount})'
+                  : 'فلاتر',
+              icon: Icons.tune_rounded,
+              selected: filter.isActive,
+              onTap: () => _openAdvancedFilter(filter),
+            ),
           ],
         ),
         const SizedBox(height: AppSpacing.xs),

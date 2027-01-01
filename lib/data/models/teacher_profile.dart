@@ -52,6 +52,14 @@ class TeacherProfile {
     this.priceHint,
     this.reviewNote,
     this.photoPath,
+    // (P33 — مرحلة توسعة/اختياري) حقول معرض أعمال المدرس وجدول الحجز.
+    this.introVideoUrl,
+    this.experienceYears,
+    this.qualifications,
+    this.highlights,
+    this.offersTrialLesson = false,
+    this.defaultDurationMinutes,
+    this.weeklyAvailability,
   });
 
   final String id;
@@ -112,6 +120,31 @@ class TeacherProfile {
   /// تركه فارغًا يرفضه التطبيق أولًا ثم `firestore.rules` (شرط
   /// `photoPath` + وجود مستند الصورة)، فلا يُنشأ ملف مدرس بلا صورة.
   final String? photoPath;
+
+  // ── (P33 — مرحلة توسعة/اختياري) معرض أعمال المدرس وجدول الحجز ────────────
+  // هذه الحقول اختيارية: تُضاف دون أن تفرضها القاعدة، وتُغطّيها
+  // `profileKeys` في firestore.rules كي تُقبل عند الإنشاء/التعديل.
+
+  /// رابط تعريفي مصوّر (YouTube) — يُعرض في معرض أعمال المدرس.
+  final String? introVideoUrl;
+
+  /// عدد سنوات الخبرة.
+  final int? experienceYears;
+
+  /// الشهادات/المؤهلات (نصّ متعدّد الأسطر).
+  final String? qualifications;
+
+  /// نقاط التميّز (نصّ متعدّد الأسطر).
+  final String? highlights;
+
+  /// هل يقدّم حصة تجريبية مجانية؟
+  final bool offersTrialLesson;
+
+  /// مدة الحصة الافتراضية (بالدقائق) عند عدم تحديدها في الطلب.
+  final int? defaultDurationMinutes;
+
+  /// الإتاحة الأسبوعية (نصّ متعدّد الأسطر — أيام/ساعات).
+  final String? weeklyAvailability;
 
   /// هل للملف صورة صالحة للعرض؟
   bool get hasPhoto => (photoPath ?? '').trim().isNotEmpty;
@@ -175,6 +208,13 @@ class TeacherProfile {
     String? reviewNote,
     String? photoPath,
     bool clearReviewNote = false,
+    String? introVideoUrl,
+    int? experienceYears,
+    String? qualifications,
+    String? highlights,
+    bool? offersTrialLesson,
+    int? defaultDurationMinutes,
+    String? weeklyAvailability,
   }) {
     return TeacherProfile(
       id: id,
@@ -195,6 +235,14 @@ class TeacherProfile {
       priceHint: priceHint ?? this.priceHint,
       reviewNote: clearReviewNote ? null : (reviewNote ?? this.reviewNote),
       photoPath: photoPath ?? this.photoPath,
+      introVideoUrl: introVideoUrl ?? this.introVideoUrl,
+      experienceYears: experienceYears ?? this.experienceYears,
+      qualifications: qualifications ?? this.qualifications,
+      highlights: highlights ?? this.highlights,
+      offersTrialLesson: offersTrialLesson ?? this.offersTrialLesson,
+      defaultDurationMinutes:
+          defaultDurationMinutes ?? this.defaultDurationMinutes,
+      weeklyAvailability: weeklyAvailability ?? this.weeklyAvailability,
     );
   }
 

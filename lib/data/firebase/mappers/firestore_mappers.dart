@@ -169,6 +169,13 @@ TeacherProfile? teacherProfileFromMap(String id, Map<String, Object?> data) {
     priceHint: readString(data['priceHint']),
     reviewNote: readString(data['reviewNote']),
     photoPath: readString(data['photoPath']),
+    introVideoUrl: readString(data['introVideoUrl']),
+    experienceYears: readInt(data['experienceYears']),
+    qualifications: readString(data['qualifications']),
+    highlights: readString(data['highlights']),
+    offersTrialLesson: readBool(data['offersTrialLesson']),
+    defaultDurationMinutes: readInt(data['defaultDurationMinutes']),
+    weeklyAvailability: readString(data['weeklyAvailability']),
   );
 }
 

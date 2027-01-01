@@ -5,6 +5,7 @@ import 'package:teacher_student_app/core/theme/app_colors.dart';
 import 'package:teacher_student_app/core/theme/app_spacing.dart';
 import 'package:teacher_student_app/core/widgets/app_card.dart';
 import 'package:teacher_student_app/core/widgets/pill_chip.dart';
+import 'package:teacher_student_app/core/widgets/user_avatar_view.dart';
 import 'package:teacher_student_app/data/models/teacher_profile.dart';
 
 /// شريط «مدرسون مميزون» في الرئيسية (P15).
@@ -97,16 +98,11 @@ class _FeaturedTeacherCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Row(
             children: <Widget>[
-              CircleAvatar(
-                radius: AppSpacing.avatarSm / 2,
-                backgroundColor: theme.colorScheme.primary.withAlpha(26),
-                child: Text(
-                  teacher.initials,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+              UserAvatarLoader(
+                userId: teacher.id,
+                initials: teacher.initials,
+                size: AppSpacing.avatarSm,
+                semanticLabel: 'صورة ${teacher.displayName}',
               ),
               const SizedBox(width: AppSpacing.xs),
               Expanded(

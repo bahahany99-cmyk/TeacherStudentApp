@@ -290,7 +290,10 @@ service cloud.firestore {
                 'stage', 'area', 'bio', 'priceHint', 'isOnline',
                 'governorate', 'district', 'isFeatured', 'featuredOrder',
                 'reviewNote', 'reviewedAt', 'reviewedBy', 'accountHidden',
-                'photoPath'];
+                'photoPath',
+                'introVideoUrl', 'experienceYears', 'qualifications',
+                'highlights', 'offersTrialLesson', 'defaultDurationMinutes',
+                'weeklyAvailability'];
       }
 
       // (P22) مسار الصورة المعتمد لمستخدم معيّن: `avatars/{uid}`.

@@ -64,6 +64,14 @@ void main() {
           'rating': 4.8,
           'reviewsCount': 126,
           'priceHint': '150 ج.م',
+          // (P33 — مرحلة توسعة/اختياري) حقول معرض الأعمال وجدول الحجز.
+          'introVideoUrl': 'https://youtu.be/abc',
+          'experienceYears': 8,
+          'qualifications': 'ماجستير رياضيات',
+          'highlights': 'شرح مبسط + تمارين',
+          'offersTrialLesson': true,
+          'defaultDurationMinutes': 60,
+          'weeklyAvailability': 'الأحد 6م',
         },
       );
 
@@ -81,6 +89,14 @@ void main() {
       expect(profile.deliveryLabel, 'عن بُعد');
       expect(profile.rating, 4.8);
       expect(profile.reviewsCount, 126);
+      // (P33) الحقول الاختيارية الجديدة تُحوَّل من المستند.
+      expect(profile.introVideoUrl, 'https://youtu.be/abc');
+      expect(profile.experienceYears, 8);
+      expect(profile.qualifications, 'ماجستير رياضيات');
+      expect(profile.highlights, 'شرح مبسط + تمارين');
+      expect(profile.offersTrialLesson, isTrue);
+      expect(profile.defaultDurationMinutes, 60);
+      expect(profile.weeklyAvailability, 'الأحد 6م');
     });
 
     test('(P17) الملف المخفي بحذف الحساب لا يُعدّ ظاهرًا للطلاب', () {

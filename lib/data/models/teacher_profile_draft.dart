@@ -22,6 +22,14 @@ class TeacherProfileDraft {
     this.governorate,
     this.district,
     this.photoPath,
+    // (P33 — مرحلة توسعة/اختياري) معرض أعمال المدرس وجدول الحجز.
+    this.introVideoUrl,
+    this.experienceYears,
+    this.qualifications,
+    this.highlights,
+    this.offersTrialLesson = false,
+    this.defaultDurationMinutes,
+    this.weeklyAvailability,
   });
 
   final String displayName;
@@ -39,6 +47,15 @@ class TeacherProfileDraft {
   /// يُملأ من الصورة المرفوعة، ويُتحقق منه في النموذج **قبل** أي كتابة:
   /// الطلب بلا صورة يُرفض محليًا برسالة عربية، ثم ترفضه القواعد أيضًا.
   final String? photoPath;
+
+  // ── (P33 — مرحلة توسعة/اختياري) معرض أعمال المدرس وجدول الحجز ────────────
+  final String? introVideoUrl;
+  final int? experienceYears;
+  final String? qualifications;
+  final String? highlights;
+  final bool offersTrialLesson;
+  final int? defaultDurationMinutes;
+  final String? weeklyAvailability;
 
   /// هل الصورة موجودة؟ (شرط الحفظ)
   bool get hasPhoto => (photoPath ?? '').trim().isNotEmpty;
@@ -75,6 +92,15 @@ class TeacherProfileDraft {
       if (_clean(governorate) != null) 'governorate': _clean(governorate),
       if (_clean(district) != null) 'district': _clean(district),
       if (_clean(photoPath) != null) 'photoPath': _clean(photoPath),
+      if (_clean(introVideoUrl) != null) 'introVideoUrl': _clean(introVideoUrl),
+      if (experienceYears != null) 'experienceYears': experienceYears,
+      if (_clean(qualifications) != null) 'qualifications': _clean(qualifications),
+      if (_clean(highlights) != null) 'highlights': _clean(highlights),
+      'offersTrialLesson': offersTrialLesson,
+      if (defaultDurationMinutes != null)
+          'defaultDurationMinutes': defaultDurationMinutes,
+      if (_clean(weeklyAvailability) != null)
+          'weeklyAvailability': _clean(weeklyAvailability),
     };
   }
 
@@ -96,6 +122,13 @@ class TeacherProfileDraft {
       governorate: profile.governorate,
       district: profile.district,
       photoPath: profile.photoPath,
+      introVideoUrl: profile.introVideoUrl,
+      experienceYears: profile.experienceYears,
+      qualifications: profile.qualifications,
+      highlights: profile.highlights,
+      offersTrialLesson: profile.offersTrialLesson,
+      defaultDurationMinutes: profile.defaultDurationMinutes,
+      weeklyAvailability: profile.weeklyAvailability,
     );
   }
 }

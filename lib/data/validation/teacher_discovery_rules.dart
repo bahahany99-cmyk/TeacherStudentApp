@@ -78,6 +78,11 @@ abstract final class TeacherDiscoveryRules {
     if (filter.stage != null && teacher.stage != filter.stage) {
       return false;
     }
+    // (P33) فلتر المركز/الحي اختياري ويُطبَّق في العميل (مثل المادة والمرحلة):
+    // مطابقة على حقل واحد بلا فهرس مركّب.
+    if (filter.district != null && teacher.district != filter.district) {
+      return false;
+    }
     if (normalizedQuery.isEmpty) {
       return true;
     }
@@ -185,6 +190,10 @@ abstract final class TeacherDiscoveryRules {
   /// المراحل الموجودة فعلًا.
   static List<String> stageOptions(List<TeacherProfile> teachers) =>
       _distinct(teachers.map((TeacherProfile t) => t.stage));
+
+  /// المراكز/الأحياء الموجودة فعلًا (فلتر اختياري، P33).
+  static List<String> districtOptions(List<TeacherProfile> teachers) =>
+      _distinct(teachers.map((TeacherProfile t) => t.district ?? ''));
 
   static List<String> _distinct(Iterable<String> values) {
     final List<String> unique = <String>[];

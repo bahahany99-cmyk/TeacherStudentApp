@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:teacher_student_app/app/router/route_paths.dart';
 import 'package:teacher_student_app/core/theme/app_colors.dart';
@@ -183,9 +184,45 @@ class _TeacherProfileBody extends StatelessWidget {
                       icon: Icons.article_outlined,
                     ),
                     AppCard(
-                      child: Text(
-                        teacher.bio,
-                        style: theme.textTheme.bodyMedium?.copyWith(height: 1.7),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Text(
+                            teacher.bio,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              height: 1.7,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: TextButton.icon(
+                              onPressed: () async {
+                                final String shareText =
+                                    '${teacher.displayName} — '
+                                    '${teacher.subject} (${teacher.stage})'
+                                    '\n${teacher.isOnline ? 'أونلاين' : 'حضوري'} • '
+                                    '${teacher.locationLabel}'
+                                    '${teacher.priceHint != null ? '\n'
+                                        'السعر: ${teacher.priceHint}'
+                                        : ''}'
+                                    '\n(متاح على تطبيق درسلي Darsly)';
+                                await Clipboard.setData(
+                                  ClipboardData(text: shareText),
+                                );
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('تم نسخ بطاقة المدرس للمشاركة'),
+                                    ),
+                                  );
+                                }
+                              },
+                              icon: const Icon(Icons.share_outlined, size: 18),
+                              label: const Text('نسخ للمشاركة'),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sectionGap),

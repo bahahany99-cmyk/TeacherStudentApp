@@ -193,16 +193,23 @@ class _BookingRequestSheetState extends State<_BookingRequestSheet> {
             const SizedBox(height: AppSpacing.md),
             TextField(
               controller: _subject,
-              decoration: const InputDecoration(
+              // (P33) مادة الحصة مقيدة من ملف المدرس: لا تُعدَّل ولا تُقصَّ.
+              readOnly: true,
+              enableInteractiveSelection: false,
+              decoration: InputDecoration(
                 labelText: 'مادة الحصة',
+                helperText: 'محدّدة من ملف المدرس ولا يمكن تعديلها',
+                prefixIcon: const Icon(Icons.lock_outline, size: 18),
                 isDense: true,
               ),
-              maxLength: 80,
             ),
             const SizedBox(height: AppSpacing.xxs),
             Text('مدة الحصة', style: theme.textTheme.titleSmall),
             const SizedBox(height: AppSpacing.xxs),
-            PillRow(
+            // (P33) المدد متعددة: Wrap يسمح بالتدفق بدل PillRow المحدود أفقيًا.
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
               children: <Widget>[
                 for (final int duration in BookingRules.durationOptions)
                   PillChip(

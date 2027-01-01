@@ -24,9 +24,14 @@ TeacherProfile _teacher(
 }
 
 /// 12 ملفًا: 6 أونلاين و6 أوفلاين (يكفي لملء عشر بطاقات).
+///
+/// جميعها **مميّزة** (`isFeatured == true`): اختيار المميزين حصري الآن للمزاد
+/// المدفوع، لذا لا يُرشّح إلا المميزون (P33).
 List<TeacherProfile> _pool() => <TeacherProfile>[
-  for (int i = 0; i < 6; i++) _teacher('on-$i', online: true),
-  for (int i = 0; i < 6; i++) _teacher('off-$i', online: false),
+  for (int i = 0; i < 6; i++)
+      _teacher('on-$i', online: true, featured: true),
+  for (int i = 0; i < 6; i++)
+      _teacher('off-$i', online: false, featured: true),
 ];
 
 void main() {
@@ -133,7 +138,7 @@ void main() {
           online: true,
           status: TeacherProfileStatus.pendingReview,
         ),
-        _teacher('ok', online: false),
+        _teacher('ok', online: false, featured: true),
       ];
 
       final FeaturedSelection selection = FeaturedRules.selectWeekly(
@@ -146,7 +151,7 @@ void main() {
 
     test('مجموعة أقل من خمسة لا تُنتج بطاقات وهمية', () {
       final FeaturedSelection selection = FeaturedRules.selectWeekly(
-        <TeacherProfile>[_teacher('only', online: true)],
+        <TeacherProfile>[_teacher('only', online: true, featured: true)],
         now: week1,
       );
       expect(selection.online, hasLength(1));

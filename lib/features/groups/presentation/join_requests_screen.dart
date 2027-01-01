@@ -17,6 +17,7 @@ import 'package:teacher_student_app/core/widgets/async_view.dart';
 import 'package:teacher_student_app/core/widgets/empty_state.dart';
 import 'package:teacher_student_app/core/widgets/info_note.dart';
 import 'package:teacher_student_app/core/widgets/pill_chip.dart';
+import 'package:teacher_student_app/core/widgets/user_avatar_view.dart';
 import 'package:teacher_student_app/core/widgets/responsive_content.dart';
 import 'package:teacher_student_app/core/widgets/section_header.dart';
 import 'package:teacher_student_app/core/widgets/status_chip.dart';
@@ -363,28 +364,16 @@ class _TeacherRequestsPanel extends StatelessWidget {
                             ),
                             child: Row(
                               children: <Widget>[
-                                CircleAvatar(
-                                  radius: AppSpacing.avatarSm / 2,
-                                  backgroundColor: Theme.of(
-                                    context,
-                                  ).colorScheme.primary.withAlpha(24),
-                                  child: Text(
-                                    booking.studentName.trim().isEmpty
-                                        ? '؟'
-                                        : booking.studentName.trim().substring(
-                                            0,
-                                            1,
-                                          ),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.primary,
-                                          fontWeight: FontWeight.w700,
+                                UserAvatarLoader(
+                                  userId: booking.studentId ?? '',
+                                  initials: booking.studentName.trim().isEmpty
+                                      ? '؟'
+                                      : booking.studentName.trim().substring(
+                                          0,
+                                          1,
                                         ),
-                                  ),
+                                  size: AppSpacing.avatarSm,
+                                  semanticLabel: 'صورة ${booking.studentName}',
                                 ),
                                 const SizedBox(width: AppSpacing.sm),
                                 Expanded(
@@ -623,18 +612,13 @@ class _RequestCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              CircleAvatar(
-                radius: AppSpacing.avatarSm / 2,
-                backgroundColor: theme.colorScheme.primary.withAlpha(24),
-                child: Text(
-                  request.studentName.trim().isEmpty
-                      ? '؟'
-                      : request.studentName.trim().substring(0, 1),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+              UserAvatarLoader(
+                userId: request.studentId,
+                initials: request.studentName.trim().isEmpty
+                    ? '؟'
+                    : request.studentName.trim().substring(0, 1),
+                size: AppSpacing.avatarSm,
+                semanticLabel: 'صورة ${request.studentName}',
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
