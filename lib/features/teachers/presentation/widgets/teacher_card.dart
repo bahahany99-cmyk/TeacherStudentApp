@@ -59,7 +59,6 @@ class TeacherCard extends StatelessWidget {
                     spacing: AppSpacing.xxs,
                     runSpacing: AppSpacing.xxs,
                     crossAxisAlignment: WrapCrossAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       if (teacher.isFeatured)
                         const PillBadge(
