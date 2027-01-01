@@ -50,25 +50,31 @@ class TeacherCard extends StatelessWidget {
           children: <Widget>[
             Row(
               children: <Widget>[
-                Wrap(
-                  spacing: AppSpacing.xxs,
-                  runSpacing: AppSpacing.xxs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    if (teacher.isFeatured)
-                      const PillBadge(
-                        label: 'مدرس مميز',
-                        icon: Icons.workspace_premium_outlined,
-                        color: AppColors.accent,
+                // (P33) الوسم + المرحلة يظهران معًا، ويتدفّقان على أكثر من
+                // سطر إن ضاق المجال — لذلك داخل `Expanded` (لا `Spacer`):
+                // يأخذ المساحة المتاحة بعد أيقونة القلب ويلتف داخلها، فلا
+                // يتجاوز الصف الحدّ أفقيًا.
+                Expanded(
+                  child: Wrap(
+                    spacing: AppSpacing.xxs,
+                    runSpacing: AppSpacing.xxs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (teacher.isFeatured)
+                        const PillBadge(
+                          label: 'مدرس مميز',
+                          icon: Icons.workspace_premium_outlined,
+                          color: AppColors.accent,
+                        ),
+                      PillChip(
+                        label: teacher.stage,
+                        dense: true,
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
-                    PillChip(
-                      label: teacher.stage,
-                      dense: true,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const Spacer(),
                 Icon(
                   Icons.favorite_border,
                   size: 20,
