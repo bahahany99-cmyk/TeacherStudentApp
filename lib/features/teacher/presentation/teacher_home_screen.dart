@@ -276,17 +276,21 @@ class _TeacherIdentityCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.xxs),
-                    StatusChip(
-                      label: profile.status.label,
-                      color: switch (profile.status) {
-                        TeacherProfileStatus.verified =>
-                            AppColors.statusAccepted,
-                        TeacherProfileStatus.pendingReview =>
-                            AppColors.statusPending,
-                        TeacherProfileStatus.rejected =>
-                            AppColors.statusRejected,
-                        TeacherProfileStatus.draft => AppColors.statusPending,
-                      },
+                    // (P33) الشارة مرنة: على الشاشة الضيقة يُختصر نصها بدل أن
+                    // يفيض الصف أفقيًا. الاسم في الـFlexible السابق له الأولوية.
+                    Flexible(
+                      child: StatusChip(
+                        label: profile.status.label,
+                        color: switch (profile.status) {
+                          TeacherProfileStatus.verified =>
+                              AppColors.statusAccepted,
+                          TeacherProfileStatus.pendingReview =>
+                              AppColors.statusPending,
+                          TeacherProfileStatus.rejected =>
+                              AppColors.statusRejected,
+                          TeacherProfileStatus.draft => AppColors.statusPending,
+                        },
+                      ),
                     ),
                   ],
                 ),
