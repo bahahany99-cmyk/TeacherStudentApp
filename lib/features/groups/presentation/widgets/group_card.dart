@@ -271,8 +271,11 @@ class _TeacherIdentity extends StatelessWidget {
   final String? displayName;
 
   String get _name {
-    final String? resolved = displayName?.trim();
-    return resolved == null || resolved.isEmpty ? group.teacherName : resolved;
+    // الاسم الممرّر أولًا، والقيمة المنقولة في مستند المجموعة آخر ملجأ.
+    // `displayName?.trim()` يُنتج `String?`، و`?? group.teacherName` يُعيد
+    // `String` غير قابل للانعدام للدالة المُرجِعة.
+    final String resolved = displayName?.trim() ?? '';
+    return resolved.isEmpty ? group.teacherName : resolved;
   }
 
   /// حرفان من اسم المدرس: نتجاوز لقب «أ.» الشائع قبل الاسم.

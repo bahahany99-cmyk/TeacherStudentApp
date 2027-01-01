@@ -145,10 +145,17 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     return AsyncView<TeacherProfile?>(
       keepPreviousData: true,
       load: () async {
+        // `teacherId` قد يكون فارغًا في مستند حجز قديم، فلا نمرّر `String?`
+        // لـ`findById` (يتطلّب `String`): غياب المعرّف يعني عودةً للقيمة
+        // المنقولة في مستند الحجز.
+        final String? teacherId = booking.teacherId;
+        if (teacherId == null || teacherId.trim().isEmpty) {
+          return null;
+        }
         try {
-          return await AppServicesScope.of(
-            context,
-          ).teachers.findById(booking.teacherId);
+          return await AppServicesScope.of(context)
+              .teachers
+              .findById(teacherId);
         } on Object {
           return null;
         }
