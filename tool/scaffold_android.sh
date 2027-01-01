@@ -60,6 +60,23 @@ fi
 
 echo "→ نسخ مجلد المنصة فقط…"
 cp -r "$TMP_DIR/scaffold/android" ./android
+# --------------------------------------------------------------------------
+# (P33) جعل lint غير حاسم في البناء الاحترافي (release).
+#
+# سبب: خطوة `lintVitalAnalyzeRelease` لـ`firebase_core` تفشل بخطأ في الأدوات
+# (NoSuchMethodError: JavaDocParser.parseDataItem / `java.util.List.removeLast()`
+# وهو API من JDK 21) رغم أن الكود سليم — عطل في Kotlin/lint المدمج مع AGP على
+# JDK 17، لا خلل في الكود. هذا العطل يعيق بناء APK الاحترافي دون أن يشكّل
+# مشكلة فعلية. ضبط `abortOnError=false` يجعل lint يحذّر دون أن يُوقف البناء،
+# فتنتج النسخة الموقّعة مع بقاء فحص Dart (analyze/test) حارسًا أصليًا.
+# --------------------------------------------------------------------------
+GRADLE_PROPS="android/gradle.properties"
+if [[ -f "$GRADLE_PROPS" ]]; then
+  if ! grep -q '^android.lintOptions.abortOnError' "$GRADLE_PROPS"; then
+    printf '\n# (P33) lint toolchain bug (JDK17/Kotlin): لا يُوقف بناء release.\nandroid.lintOptions.abortOnError=false\n' >> "$GRADLE_PROPS"
+    echo "✓ android.lintOptions.abortOnError=false (lint غير حاسم)"
+  fi
+fi
 # (P18) iOS أيضًا: مجلد الهيكل فقط، ليكتب فيه مُولِّد الأيقونات
 # (AppIcon.appiconset). لا يُبنى على CI، لكن الأيقونة تبقى جزءًا من المشروع
 # كما يفرضه طلب دعم المنصّتين.
