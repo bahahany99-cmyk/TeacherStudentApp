@@ -509,6 +509,9 @@ class FirestoreTeacherRepository implements TeacherRepository {
       final DocumentReference<Map<String, dynamic>> ref = _profiles.doc(uid);
       final DocumentSnapshot<Map<String, dynamic>> existing = await ref.get();
 
+      // (P33) كل الكتابة في دفعة واحدة: ملف المدرس ومستند الحساب معًا.
+      final WriteBatch batch = _firestore.batch();
+
       if (existing.exists) {
         // تعديل: الحقول الوصفية فقط. `update` ترفض المستند الغائب — وهذا
         // مطلوب: لو حُذف الملف بين القراءة والكتابة لا نُنشئه بلا فحص.
@@ -547,19 +550,43 @@ class FirestoreTeacherRepository implements TeacherRepository {
                 .containsKey('accountHidden'),
           ),
         );
-        await ref.update(changes);
+        batch.update(ref, changes);
       } else {
         // إنشاء: الحقول التي تفرضها القاعدة `allow create` حرفيًا.
-        await ref.set(<String, Object?>{
-          ...draft.toWriteMap(),
-          'ownerId': uid,
-          'status': TeacherProfileStatus.pendingReview.wireValue,
-          // (P17) الحقل موجود منذ الإنشاء: استعلامات الاكتشاف تفلتر عليه،
-          // ومستند بلا الحقل لا يظهر في `where(accountHidden == false)`.
-          'accountHidden': false,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
+        batch.set(
+          ref,
+          <String, Object?>{
+            ...draft.toWriteMap(),
+            'ownerId': uid,
+            'status': TeacherProfileStatus.pendingReview.wireValue,
+            // (P17) الحقل موجود منذ الإنشاء: استعلامات الاكتشاف تفلتر عليه،
+            // ومستند بلا الحقل لا يظهر في `where(accountHidden == false)`.
+            'accountHidden': false,
+            'createdAt': FieldValue.serverTimestamp(),
+          },
+        );
       }
+
+      // (P33) حفظ الاسم في «ملفي التعريفي» يُحدّث `users` و`teacherProfiles`
+      // معًا في **دفعة كتابة واحدة**، فلا تبقى نسخة قديمة من الاسم في
+      // مستند الحساب. لا نكتب `users` إن كان الاسم واحدًا (لا كتابة بلا
+      // تغيّر)، ولا نكتبها إن كان المستند غائبًا.
+      final DocumentReference<Map<String, dynamic>> usersRef =
+          _firestore.collection(FirestoreCollections.users).doc(uid);
+      final DocumentSnapshot<Map<String, dynamic>> usersSnap =
+          await usersRef.get();
+      final String? accountName =
+          usersSnap.data()?['displayName'] as String?;
+      if (usersSnap.exists &&
+          accountName != null &&
+          accountName != draft.displayName.trim()) {
+        batch.update(
+          usersRef,
+          <String, Object?>{'displayName': draft.displayName.trim()},
+        );
+      }
+
+      await batch.commit();
 
       // نقرأ بعد الكتابة بدل تركيب النموذج محليًا: `createdAt` وقت الخادم
       // والحقول الإدارية لا نعرفها، فالعرض من المصدر أصدق.

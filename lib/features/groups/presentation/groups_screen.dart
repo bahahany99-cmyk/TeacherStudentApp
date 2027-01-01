@@ -93,12 +93,16 @@ class _DiscoverBodyState extends State<_DiscoverBody> {
   /// (P25) مواد ورقة الفلترة — من استعلام مستقل على كل المجموعات النشطة.
   List<String> _subjectPool = const <String>[];
 
-  /// (P24) توثيق صاحب كل مجموعة: `teacherId → verified`.
+  /// (P24) ملف صاحب كل مجموعة: `teacherId → TeacherProfile?`.
   ///
   /// يُقرأ مرة واحدة لكل قائمة (لا لكل بطاقة أثناء البناء) لأن كل قراءة هنا
   /// مستند `teacherProfiles/{id}`، والقائمة قد تحمل مجموعات كثيرة لنفس المدرس.
-  /// من لا يُقرأ ملفه يبقى غائبًا عن الخريطة ⇒ لا شارة توثيق (لا ادّعاء).
-  Map<String, bool> _teacherVerified = const <String, bool>{};
+  /// من لا يُقرأ ملفه يبقى غائبًا عن الخريطة ⇒ لا شارة توثيق ولا اسم
+  /// معرَّد (لا ادّعاء). (P33) يُستخدم أيضًا لتطبيق أولوية الاسم المعروض:
+  /// `teacherProfiles.displayName` أولًا، والقيمة المنقولة في مستند المجموعة
+  /// آخر ملجأ.
+  Map<String, TeacherProfile?> _teacherProfiles =
+      const <String, TeacherProfile?>{};
 
   @override
   void didChangeDependencies() {
@@ -142,7 +146,8 @@ class _DiscoverBodyState extends State<_DiscoverBody> {
     setState(() => _subjectPool = subjects);
   }
 
-  /// يقرأ حالة التوثيق لكل مدرس ظاهر في القائمة (مرة واحدة لكل معرّف).
+  /// يقرأ ملف كل مدرس ظاهر في القائمة (مرة واحدة لكل معرّف) — لشارة
+  /// التوثيق ولأولوية الاسم المعروض (P33).
   Future<void> _resolveVerification(
     AppServices services,
     List<StudyGroup> groups,
@@ -153,23 +158,23 @@ class _DiscoverBodyState extends State<_DiscoverBody> {
     if (ids.isEmpty) {
       return;
     }
-    final Map<String, bool> resolved = <String, bool>{};
+    final Map<String, TeacherProfile?> resolved = <String, TeacherProfile?>{};
     for (final String id in ids) {
-      if (_teacherVerified.containsKey(id)) {
-        resolved[id] = _teacherVerified[id]!;
+      if (_teacherProfiles.containsKey(id)) {
+        resolved[id] = _teacherProfiles[id];
         continue;
       }
       try {
-        final TeacherProfile? profile = await services.teachers.findById(id);
-        resolved[id] = profile?.isVisibleToStudents ?? false;
+        resolved[id] = await services.teachers.findById(id);
       } on Object {
-        // فشل قراءة ملف مدرس لا يُفشل الاستكشاف: البطاقة تُعرض بلا شارة.
+        // فشل قراءة ملف مدرس لا يُفشل الاستكشاف: البطاقة تُعرض بلا شارة
+        // وباسم المجموعة المنقول.
       }
     }
     if (!mounted) {
       return;
     }
-    setState(() => _teacherVerified = resolved);
+    setState(() => _teacherProfiles = resolved);
   }
 
   void _onControllerChanged() {
@@ -231,11 +236,15 @@ class _DiscoverBodyState extends State<_DiscoverBody> {
             ],
           ),
           const SizedBox(height: AppSpacing.xxs),
-          for (final StudyGroup group in controller.groups)
-            GroupCard(
-              group: group,
-              // (P24) هوية المدرس على البطاقة: صورة + اسم + شارة توثيق.
-              teacherVerified: _teacherVerified[group.teacherId],
+            for (final StudyGroup group in controller.groups)
+              GroupCard(
+                group: group,
+                // (P24) هوية المدرس على البطاقة: صورة + اسم + شارة توثيق.
+                teacherVerified: _teacherProfiles[group.teacherId]
+                    ?.isVisibleToStudents,
+                // (P33) الاسم المعروض: أولوية الملف ثم القيمة المنقولة.
+                teacherDisplayName: _teacherProfiles[group.teacherId]
+                    ?.displayName,
               onTeacherTap: () => Navigator.of(context).pushNamed(
                 RoutePaths.teacherProfile,
                 arguments: group.teacherId,

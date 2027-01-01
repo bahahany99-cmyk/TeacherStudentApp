@@ -9,6 +9,7 @@ import 'package:teacher_student_app/core/widgets/async_view.dart';
 import 'package:teacher_student_app/core/widgets/empty_state.dart';
 import 'package:teacher_student_app/core/widgets/section_header.dart';
 import 'package:teacher_student_app/data/models/study_group.dart';
+import 'package:teacher_student_app/data/models/teacher_profile.dart';
 import 'package:teacher_student_app/data/services/app_services_scope.dart';
 import 'package:teacher_student_app/features/groups/presentation/widgets/group_card.dart';
 import 'package:teacher_student_app/features/groups/presentation/widgets/group_unread_badge.dart';
@@ -134,12 +135,26 @@ class _TeacherGroupsSectionState extends State<TeacherGroupsSection> {
                 ? groups
                 : groups.take(widget.maxItems!).toList(growable: false);
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                for (final StudyGroup group in visible)
-                  _editableCard(group, teacherId),
-              ],
+            // (P33) الاسم المعروض في بطاقات المجموعة: الأولوية `teacherProfiles`
+            // ثم القيمة المنقولة في مستند المجموعة. يُقرأ ملف المدرس مرة
+            // واحدة لكل القائمة لا لكل بطاقة.
+            return AsyncView<TeacherProfile?>(
+              load: () => AppServicesScope.of(
+                context,
+              ).teachers.findMine(teacherId),
+              builder: (BuildContext context, TeacherProfile? profile) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    for (final StudyGroup group in visible)
+                      _editableCard(
+                        group,
+                        teacherId,
+                        teacherDisplayName: profile?.displayName,
+                      ),
+                  ],
+                );
+              },
             );
           },
         ),
@@ -147,9 +162,14 @@ class _TeacherGroupsSectionState extends State<TeacherGroupsSection> {
     );
   }
 
-  Widget _editableCard(StudyGroup group, String teacherId) {
+  Widget _editableCard(
+    StudyGroup group,
+    String teacherId, {
+    String? teacherDisplayName,
+  }) {
     return GroupCard(
       group: group,
+      teacherDisplayName: teacherDisplayName,
       // (P32) «مجموعاتي» هي قائمة المجموعات التي يراها المدرس، وفيها تظهر
       // رسائل المجموعة غير المقروءة — لكل مجموعة على حدة. `reloadKey` يعيد
       // الحساب بعد العودة من المحادثة أو التفاصيل.

@@ -191,9 +191,13 @@ class FirebaseAuthService implements AuthService {
     final String? cleanStage = _clean(stage);
 
     try {
+      // (P33) دفعة كتابة واحدة: `users` و`teacherProfiles` يُحدَّثان معًا،
+      // فلا تبقى نسخة قديمة من الاسم في ملف المدرس بعد تعديل «بياناتي».
+      final WriteBatch batch = _firestore.batch();
       // `update` لا `set`: المستند موجود بحكم أن المستخدم مسجّل ومعه دور،
       // و`update` يفشل بوضوح لو اختفى المستند بدل أن ينشئ مستندًا بلا دور.
-      await _firestore.collection(usersCollection).doc(uid).update(
+      batch.update(
+        _firestore.collection(usersCollection).doc(uid),
         <String, Object?>{
           'displayName': name,
           // الحذف لا `null`: القاعدة تقرأ الحقول المسموحة فقط، والحقل الفارغ
@@ -202,6 +206,21 @@ class FirebaseAuthService implements AuthService {
           'stage': cleanStage ?? FieldValue.delete(),
         },
       );
+      // الملف القائم يُحدّث الاسم في نفس الدفعة. الحالة `pendingReview`
+      // تُقفل تعديل الملف بالقواعد (قرار الإدارة وحده ينقله)، فإضافة كتابة
+      // ستُرفض تُفشل الدفعة كلها — تُكتب `users` وحدها في هذه الحالة،
+      // ويُنقَل الاسم مع قرار الإدارة.
+      final DocumentSnapshot<Map<String, dynamic>> profile = await _firestore
+          .collection(teacherProfilesCollection)
+          .doc(uid)
+          .get();
+      if (profile.exists && profile.data()?['status'] != 'pendingReview') {
+        batch.update(
+          _firestore.collection(teacherProfilesCollection).doc(uid),
+          <String, Object?>{'displayName': name},
+        );
+      }
+      await batch.commit();
     } on FirebaseException catch (error) {
       throw firebaseCodeToException(error.code, debugMessage: error.message);
     }
@@ -422,12 +441,6 @@ class FirebaseAuthService implements AuthService {
 
   /// يقرأ الدور من `users/{uid}`؛ إن لم يوجد فالحساب يحتاج اختيار الدور.
   Future<AuthResult> _resolve(User user) async {
-    String displayName = user.displayName ?? '';
-    if (displayName.trim().isEmpty) {
-      final String email = user.email ?? '';
-      displayName = email.contains('@') ? email.split('@').first : 'مستخدم';
-    }
-
     final DocumentSnapshot<Map<String, dynamic>> doc = await _firestore
         .collection(usersCollection)
         .doc(user.uid)
@@ -435,6 +448,31 @@ class FirebaseAuthService implements AuthService {
 
     final Object? rawRole = doc.data()?['role'];
     final UserRole? role = _roleFrom(rawRole);
+
+    // (P33) الأولوية الموحّد للاسم المعروض: `teacherProfiles.displayName`
+    // ثم `users.displayName` ثم بيانات Auth، والبريد آخر ملجأ. الجلسة
+    // تُبنى من هذه القيمة، فتظهر في الرئيسية و«حسابي» وفي الصور المنقولة
+    // للطلبات والحجوزات والمجموعات — لا يظهر اسم قديم (كالمعرّف) بدل
+    // الاسم المخصص.
+    String displayName = user.displayName ?? '';
+    final String? storedName = doc.data()?['displayName'] as String?;
+    if (storedName != null && storedName.trim().isNotEmpty) {
+      displayName = storedName.trim();
+    }
+    if (role == UserRole.teacher) {
+      final DocumentSnapshot<Map<String, dynamic>> profile = await _firestore
+          .collection(teacherProfilesCollection)
+          .doc(user.uid)
+          .get();
+      final String? profileName = profile.data()?['displayName'] as String?;
+      if (profileName != null && profileName.trim().isNotEmpty) {
+        displayName = profileName.trim();
+      }
+    }
+    if (displayName.trim().isEmpty) {
+      final String email = user.email ?? '';
+      displayName = email.contains('@') ? email.split('@').first : 'مستخدم';
+    }
 
     if (role == null) {
       return AuthNeedsRole(

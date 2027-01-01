@@ -237,7 +237,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       key: const Key('profile-auction'),
                       icon: Icons.workspace_premium_outlined,
                       label: 'مزاد التمييز',
-                      subtitle: 'زايد على مكانك في شريط المميزين هذا الأسبوع',
+                      subtitle:
+                          'قريبًا — زايد على مكانك في شريط المميزين عند التفعيل',
                       onTap: () => _open(RoutePaths.auction),
                     ),
                   // المفضلة للطالب (P13): المدرس لا يحفظ مدرسين ولا مجموعات.
@@ -258,7 +259,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   SettingsTile(
                     icon: Icons.forum_outlined,
                     label: 'المحادثات',
-                    subtitle: 'حواراتك المباشرة مع المدرسين',
+                    subtitle: user?.role == UserRole.teacher
+                        ? 'محادثاتك المباشرة مع الطلاب'
+                        : 'حواراتك المباشرة مع المدرسين',
                     onTap: () => _open(RoutePaths.directChats),
                   ),
                   SettingsTile(
@@ -292,12 +295,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               if (AppBuildInfo.isVisible)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.md),
-                  child: Text(
-                    AppBuildInfo.label,
-                    key: const Key('profile-build-version'),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  child: Directionality(
+                    // الرقم والعلامات الرقمية تبقى LTR حتى في واجهة RTL:
+                    // بدونه يظهر `42+0.1.0` بدل `0.1.0+42`.
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      AppBuildInfo.label,
+                      key: const Key('profile-build-version'),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),

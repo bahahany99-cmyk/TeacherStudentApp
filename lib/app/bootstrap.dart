@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -49,7 +51,18 @@ Future<void> bootstrap() async {
     services.auth,
     avatars: services.avatars,
   );
-  await session.restore();
+
+  // استرجاع الجلسة محمي بمهلة وزمن استحقاق: عند بطء الشبكة أو تعذّر
+  // Firebase (تأخير التزام، انقطاع مؤقت) لا يعلّق التطبيق على شاشة البداية
+  // السوداء. نستمر بالإقلاع بجلسة غير مُستعادة، وتظهر شاشة اختيار الدور أو
+  // الدخول كما لو أن المستخدم دخل الآن — لا تعليق ولا شاشة سوداء لا نهائية.
+  try {
+    await session.restore().timeout(const Duration(seconds: 6));
+  } on TimeoutException {
+    // تجاهل: الجلسة تبقى «غير معروفة» ويُعالجها مسار الدخول الطبيعي.
+  } catch (_) {
+    // أي فشل آخر (شبكة، قواعد، SDK) لا يمنع الإقلاع: شاشة الدخول تُعالجه.
+  }
 
   runApp(TeacherStudentApp(services: services, session: session));
 }

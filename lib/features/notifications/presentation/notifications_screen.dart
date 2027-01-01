@@ -128,11 +128,35 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               }
             });
           },
-          onError: (Object _) {
+          onError: (Object _) async {
             if (!mounted) {
               return;
             }
-            setState(() => _streamFailed = true);
+            // (P33) لا نُظهر «تعذّر تحميل الإشعارات» مباشرةً عند فشل البثّ
+            // الحيّ: قد يكون العطل مؤقتًا أو في البثّ فقط، بينما القراءة
+            // المباشرة (`listMine`) تعمل. نحاولها مرة واحدة، ونُظهر الحالة
+            // الطارئة فقط إن فشلت القراءتان معًا.
+            try {
+              final List<AppNotification> direct =
+                  await AppServicesScope.of(context)
+                      .notifications
+                      .listMine(viewerId);
+              if (!mounted) {
+                return;
+              }
+              setState(() {
+                _firstLoadDone = true;
+                _streamFailed = false;
+                for (final AppNotification item in direct) {
+                  _items[item.id] = item;
+                }
+              });
+            } catch (_) {
+              if (!mounted) {
+                return;
+              }
+              setState(() => _streamFailed = true);
+            }
           },
         );
   }
@@ -306,11 +330,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       appBar: AppBar(
         title: const Text('الإشعارات'),
         actions: <Widget>[
-          IconButton(
-            tooltip: 'تعليم الكل مقروءًا',
-            onPressed: _markingAll ? null : () => _markAll(viewerId),
-            icon: const Icon(Icons.done_all_rounded),
-          ),
+          // لا تعرض الإجراء إن لم يكن هناك ما يُعلّم: الزر بلا فعل على قائمة
+          // فارغة يوهم بأن الشاشة معطّلة.
+          if (items.isNotEmpty)
+            IconButton(
+              tooltip: 'تعليم الكل مقروءًا',
+              onPressed: _markingAll ? null : () => _markAll(viewerId),
+              icon: const Icon(Icons.done_all_rounded),
+            ),
         ],
       ),
       body: SafeArea(

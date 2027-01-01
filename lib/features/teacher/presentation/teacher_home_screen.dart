@@ -15,32 +15,33 @@ import 'package:teacher_student_app/core/widgets/empty_state.dart';
 import 'package:teacher_student_app/core/widgets/responsive_content.dart';
 import 'package:teacher_student_app/core/widgets/section_header.dart';
 import 'package:teacher_student_app/core/widgets/status_chip.dart';
+import 'package:teacher_student_app/core/widgets/user_avatar_view.dart';
 import 'package:teacher_student_app/data/models/booking_request.dart';
 import 'package:teacher_student_app/data/models/direct_chat.dart';
 import 'package:teacher_student_app/data/models/group_join_request.dart';
 import 'package:teacher_student_app/data/models/study_group.dart';
+import 'package:teacher_student_app/data/models/teacher_profile.dart';
 import 'package:teacher_student_app/data/services/app_services_scope.dart';
-import 'package:teacher_student_app/core/utils/greetings.dart';
 import 'package:teacher_student_app/data/validation/booking_rules.dart';
 import 'package:teacher_student_app/features/groups/presentation/widgets/teacher_groups_section.dart';
-import 'package:teacher_student_app/features/teacher/presentation/widgets/teacher_profile_status_card.dart';
 
 /// الصفحة الرئيسية لواجهة المدرس — **مبنية على يوم المدرس لا على ملفه**.
 ///
-/// ## ما تغيّر (P28)
+/// ## ما تغيّر (P28 → P33)
 ///
 /// كانت الصفحة تبدأ ببطاقة ضخمة عن «ملفك موثق» تستهلك نصف الشاشة، ثم قائمة
 /// طلبات، ثم قسم مجموعات، ثم ملاحظة. النتيجة: أهم معلومة للمدرس (هل هناك طالب
 /// ينتظرني؟ كم مقعدًا متاح؟) كانت مدفونة، وأول ما يراه هو بطاقة عن ملفه هو.
 ///
 /// الترتيب الجديد يتبع ما يفعله المدرس عند فتح التطبيق:
-/// 1. **تحية قصيرة** بالاسم (لا بطاقة).
-/// 2. **حالة الملف** كصف واحد مضغوط — معلومة لا تحتلّ الشاشة.
-/// 3. **أرقام اليوم**: طلبات تنتظر قرارك، مجموعات نشطة، مقاعد متاحة، محادثات
+/// 1. **هيدر مدمج** (P33): صورة دائرية + الاسم + شارة التوثيق + المادة
+///    والمرحلة + زر تعديل سريع — هوية المدرس وحالته في بطاقة واحدة، لا
+///    نصف شاشة.
+/// 2. **أرقام اليوم**: طلبات تنتظر قرارك، مجموعات، مقاعد متاحة، محادثات
 ///    غير مقروءة — كلها من مصادر حقيقية، وتظهر `—` حين لا تُعرف بعد (لا رقم
 ///    مختلق).
-/// 4. **اختصارات** أربعة: الطلبات، مجموعاتي، المحادثات، ملفي التعريفي.
-/// 5. **طلبات تنتظر قرارك** (معاينة أول ثلاثة) ثم **مجموعاتي**.
+/// 3. **اختصارات** أربعة: الطلبات، مجموعاتي، المحادثات، ملفي التعريفي.
+/// 4. **طلبات تنتظر قرارك** (معاينة أول ثلاثة) ثم **مجموعاتي**.
 ///
 /// كل قسم يعتمد على بثّ/قراءة حقيقية، وكل حالة فراغ تشرح الخطوة التالية.
 class TeacherHomeScreen extends StatelessWidget {
@@ -51,8 +52,6 @@ class TeacherHomeScreen extends StatelessWidget {
     final SessionController session = SessionScope.of(context);
     final ThemeData theme = Theme.of(context);
     final String teacherId = CurrentTeacher.idOf(session);
-    final String name = session.user?.displayName ?? 'أستاذنا';
-    final DateTime now = DateTime.now();
 
     return ListView(
       padding: EdgeInsets.zero,
@@ -61,42 +60,13 @@ class TeacherHomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              // 1) تحية قصيرة — سطران بلا بطاقة.
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'أهلًا $name',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleLarge,
-                        ),
-                        Text(
-                          '${Greetings.lineFor(now)} · يومك التعليمي يبدأ من هنا',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // (P21) جلسة استعراض: وسم قصير بلغة المنتج لا لغة التطوير.
-                  if (session.isDemoSession)
-                    const StatusChip(
-                      label: 'جولة',
-                      color: AppColors.attentionForeground,
-                    ),
-                ],
+              // 1) الهيدر المدمج: صورة + اسم + شارة التوثيق + المادة والمرحلة +
+              //   زر تعديل سريع. يستبدل التحية النصية البحت وبطاقة حالة الملف
+              //   الكبيرة، ويجمع هوية المدرس في بطاقة واحدة مضغوطة.
+              _TeacherHeader(
+                teacherId: teacherId,
+                demo: session.isDemoSession,
               ),
-              const SizedBox(height: AppSpacing.md),
-
-              // 2) حالة الملف: صف مضغوط واحد بدل نصف شاشة.
-              TeacherProfileStatusCard(teacherId: teacherId),
               const SizedBox(height: AppSpacing.sm),
 
               // 3) أرقام اليوم من مصادر حقيقية.
@@ -159,7 +129,224 @@ class TeacherHomeScreen extends StatelessWidget {
   }
 }
 
-/// صف الأرقام: طلبات · مجموعات نشطة · مقاعد متاحة · محادثات غير مقروءة.
+/// الهيدر المدمج للمدرس (P33): صورة دائرية + الاسم المخصص + شارة التوثيق +
+/// المادة والمرحلة + زر تعديل سريع.
+///
+/// يستبدل التحية النصية البحت وبطاقة حالة الملف الكبيرة التي كانت تحتل
+/// رأس الصفحة: الآن هوية المدرس وحالته في بطاقة واحدة مضغوطة، وتبقى
+/// بطاقات الإحصائيات والاختصارات وقسم الطلبات كما هي.
+class _TeacherHeader extends StatelessWidget {
+  const _TeacherHeader({required this.teacherId, required this.demo});
+
+  final String teacherId;
+
+  /// جلسة استعراض: تضيف وسم «جولة» قصير لا لغة تطوير.
+  final bool demo;
+
+  @override
+  Widget build(BuildContext context) {
+    return AsyncView<TeacherProfile?>(
+      load: () => AppServicesScope.of(context).teachers.findMine(teacherId),
+      emptyBuilder: (BuildContext context) => const _NoProfileHeader(),
+      builder: (BuildContext context, TeacherProfile? profile) {
+        if (profile == null) {
+          return const _NoProfileHeader();
+        }
+        return _TeacherIdentityCard(profile: profile, demo: demo);
+      },
+    );
+  }
+}
+
+/// بلا ملف تعريفي: دعوة إنشاء مضغوطة — سطر تعريفي وزر واحد.
+///
+/// المفاتيح محفوظة كما كانت في بطاقة الحالة السابقة، فلا تنكسر الاختبارات
+/// التي تثبت دعوة الإنشاء.
+class _NoProfileHeader extends StatelessWidget {
+  const _NoProfileHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    return AppCard(
+      key: const Key('teacher-onboarding-card'),
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Container(
+            width: AppSpacing.avatarSm,
+            height: AppSpacing.avatarSm,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withAlpha(24),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.badge_outlined,
+              size: 20,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'ملفك التعريفي بانتظارك',
+                  style: theme.textTheme.titleSmall,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'أضف المادة والمرحلة ونبذة قصيرة، وسيظهر ملفك للطلاب بعد '
+                  'اعتماد الإدارة.',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                FilledButton(
+                  key: const Key('teacher-create-profile'),
+                  onPressed: () => Navigator.of(
+                    context,
+                  ).pushNamed(RoutePaths.editTeacherProfile),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                    ),
+                    textStyle: theme.textTheme.labelMedium,
+                  ),
+                  child: const Text('إنشاء ملف تعريفي'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// بطاقة الهوية في الهيدر: الصورة والاسم وشارة التوثيق والمادة والمرحلة.
+class _TeacherIdentityCard extends StatelessWidget {
+  const _TeacherIdentityCard({required this.profile, required this.demo});
+
+  final TeacherProfile profile;
+  final bool demo;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final String? note = (profile.reviewNote ?? '').trim().isEmpty
+        ? null
+        : profile.reviewNote!.trim();
+
+    return AppCard(
+      key: Key('teacher-status-card-${profile.status.wireValue}'),
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          UserAvatarLoader(
+            userId: profile.id,
+            initials: profile.initials,
+            size: AppSpacing.avatarMd,
+            semanticLabel: 'صورتك',
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        'أهلًا ${profile.displayName}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xxs),
+                    StatusChip(
+                      label: profile.status.label,
+                      color: switch (profile.status) {
+                        TeacherProfileStatus.verified =>
+                            AppColors.statusAccepted,
+                        TeacherProfileStatus.pendingReview =>
+                            AppColors.statusPending,
+                        TeacherProfileStatus.rejected =>
+                            AppColors.statusRejected,
+                        TeacherProfileStatus.draft => AppColors.statusPending,
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  '${profile.subject} • ${profile.stage}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                // سبب الرفض كما كتبه المراجع: معلومة يملكها المدرس صاحب
+                // الملف ولا تُخفى عنه هنا.
+                if (profile.status == TeacherProfileStatus.rejected &&
+                    note != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    'ملاحظة المراجع: $note',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: AppColors.statusRejected,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (demo) ...<Widget>[
+            const SizedBox(width: AppSpacing.xs),
+            const StatusChip(
+              label: 'جولة',
+              color: AppColors.attentionForeground,
+            ),
+          ],
+          const SizedBox(width: AppSpacing.xs),
+          // تعديل فوري بلا استهلاك مساحة: أيقونة واحدة داخل هدف لمس 40dp.
+          IconButton(
+            key: const Key('teacher-status-edit'),
+            tooltip: 'تعديل الملف',
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            padding: EdgeInsets.zero,
+            onPressed: () => Navigator.of(
+              context,
+            ).pushNamed(RoutePaths.editTeacherProfile),
+            icon: Icon(
+              Icons.edit_outlined,
+              size: 18,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// صف الأرقام: طلبات · مجموعات · مقاعد متاحة · محادثات غير مقروءة.
 ///
 /// **لا أرقام وهمية:** كل بطاقة تعرض `—` حتى تصل بياناتها، وتعرض صفرًا فقط
 /// حين يكون الصفر هو الحقيقة (قائمة فارغة وصلت فعلًا).
@@ -249,7 +436,7 @@ class _TodayStats extends StatelessWidget {
                               child: _StatTile(
                                 key: const Key('teacher-stat-groups'),
                                 icon: Icons.groups_outlined,
-                                label: 'مجموعات نشطة',
+                                label: 'مجموعات',
                                 value: '$activeGroups',
                                 color: AppColors.statusAccepted,
                               ),

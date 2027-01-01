@@ -34,6 +34,7 @@ class GroupCard extends StatelessWidget {
     this.teacherVerified,
     this.onTeacherTap,
     this.unreadBadge,
+    this.teacherDisplayName,
   });
 
   final StudyGroup group;
@@ -51,6 +52,11 @@ class GroupCard extends StatelessWidget {
 
   /// هل ملف صاحب المجموعة موثّق؟ (`null` = لا نعرف، فلا شارة.)
   final bool? teacherVerified;
+
+  /// (P33) الاسم المعروض للمدرس — يُمرَّر من الشاشة بعد تطبيق الأولوية
+  /// `teacherProfiles.displayName` ثم `users.displayName` ثم بيانات Auth.
+  /// `null` = غير معروف، فتظهر القيمة المنقولة في مستند المجموعة.
+  final String? teacherDisplayName;
 
   /// فتح ملف المدرس من البطاقة (اختياري).
   final VoidCallback? onTeacherTap;
@@ -80,6 +86,7 @@ class GroupCard extends StatelessWidget {
                   group: group,
                   verified: teacherVerified,
                   onTap: onTeacherTap,
+                  displayName: teacherDisplayName,
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 if (unreadBadge != null) unreadBadge!,
@@ -251,15 +258,26 @@ class _TeacherIdentity extends StatelessWidget {
     required this.group,
     required this.verified,
     required this.onTap,
+    this.displayName,
   });
 
   final StudyGroup group;
   final bool? verified;
   final VoidCallback? onTap;
 
+  /// (P33) الاسم المعروض: الأولوية `teacherProfiles.displayName` →
+  /// `users.displayName` → Auth، ممرَّر من الشاشة. القيمة المنقولة في
+  /// مستند المجموعة (`group.teacherName`) هي آخر ملجأ.
+  final String? displayName;
+
+  String get _name {
+    final String? resolved = displayName?.trim();
+    return resolved == null || resolved.isEmpty ? group.teacherName : resolved;
+  }
+
   /// حرفان من اسم المدرس: نتجاوز لقب «أ.» الشائع قبل الاسم.
   String get _initials {
-    String name = group.teacherName.trim();
+    String name = _name.trim();
     for (final String prefix in <String>['أ.', 'أ', 'د.', 'م.']) {
       if (name.startsWith(prefix)) {
         name = name.substring(prefix.length).trim();
@@ -284,14 +302,14 @@ class _TeacherIdentity extends StatelessWidget {
       userId: group.teacherId,
       initials: _initials,
       size: AppSpacing.avatarSm,
-      semanticLabel: 'صورة ${group.teacherName}',
+      semanticLabel: 'صورة $_name',
     );
 
     final Widget nameRow = Row(
       children: <Widget>[
         Flexible(
           child: Text(
-            group.teacherName,
+            _name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleSmall?.copyWith(

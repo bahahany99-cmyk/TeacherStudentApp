@@ -8,6 +8,7 @@ import 'package:teacher_student_app/core/widgets/app_snack_bar.dart';
 import 'package:teacher_student_app/core/widgets/info_note.dart';
 import 'package:teacher_student_app/core/widgets/responsive_content.dart';
 import 'package:teacher_student_app/data/models/app_user.dart';
+import 'package:teacher_student_app/data/models/user_role.dart';
 import 'package:teacher_student_app/data/validation/profile_rules.dart';
 
 /// «بياناتي» (P18): عرض وتعديل بيانات الحساب الأساسية.
@@ -140,9 +141,14 @@ class _MyDataScreenState extends State<MyDataScreen> {
                       key: const Key('my-data-name'),
                       controller: _name,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'الاسم الظاهر',
-                        helperText: 'يظهر للمدرسين في الحجوزات والمحادثات',
+                        // الشرح يختلف باختلاف الدور: المدرس يظهر اسمه للطلاب
+                        // في المجموعات والمحادثات، والطالب يظهر اسمه للمدرسين
+                        // في الحجوزات والمحادثات.
+                        helperText: user?.role == UserRole.teacher
+                            ? 'يظهر للطلاب في المجموعات والمحادثات'
+                            : 'يظهر للمدرسين في الحجوزات والمحادثات',
                       ),
                       validator: ProfileRules.nameProblem,
                     ),

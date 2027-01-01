@@ -244,12 +244,9 @@ class _MyProfileBody extends StatelessWidget {
                 label: 'المرحلة',
                 value: profile.stage,
               ),
-              DetailRow(
-                icon: Icons.place_outlined,
-                label: 'المنطقة',
-                value: profile.area,
-              ),
               // (P15) المكان الدقيق وطريقة التقديم — يظهران للطالب قبل الحجز.
+              // الصف الموحّد للموقع يغني عن صف «المنطقة» المكرر الذي كان
+              // يعرض نفس المعلومة بصيغة أخرى.
               DetailRow(
                 icon: Icons.map_outlined,
                 label: 'الموقع',

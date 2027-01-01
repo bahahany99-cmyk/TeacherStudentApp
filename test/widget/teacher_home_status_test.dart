@@ -115,7 +115,7 @@ void _expectNoDeveloperText() {
 }
 
 void main() {
-  group('بطاقة حالة الملف على الرئيسية', () {
+  group('الهيدر المدمج على الرئيسية (P33)', () {
     testWidgets('لا ملف ⇒ دعوة إنشاء واضحة وزر إجراء', (
       WidgetTester tester,
     ) async {
@@ -138,18 +138,24 @@ void main() {
       expect(find.text('تعديل المعلومات'), findsOneWidget);
     });
 
-    testWidgets('مسودة ⇒ «أكمل ملفك»', (WidgetTester tester) async {
+    testWidgets('مسودة ⇒ هيدر يُظهر الاسم وشارة الحالة والمادة', (
+      WidgetTester tester,
+    ) async {
       await _pumpTeacherHome(tester, _profile(TeacherProfileStatus.draft));
 
       expect(
         find.byKey(const Key('teacher-status-card-draft')),
         findsOneWidget,
       );
-      expect(find.text('أكمل ملفك وأرسله للمراجعة'), findsOneWidget);
+      // التحية بالاسم المخصص، وشارة الحالة، والمادة والمرحلة.
+      expect(find.text('أهلًا أ. سارة الخطيب'), findsOneWidget);
+      expect(find.text('مسودة'), findsOneWidget);
+      expect(find.text('الرياضيات • الثانوية العامة'), findsOneWidget);
+      expect(find.byKey(const Key('teacher-status-edit')), findsOneWidget);
       _expectNoDeveloperText();
     });
 
-    testWidgets('قيد المراجعة ⇒ طمأنة بلا مطالب', (
+    testWidgets('قيد المراجعة ⇒ هيدر يُظهر شارة المراجعة', (
       WidgetTester tester,
     ) async {
       await _pumpTeacherHome(
@@ -161,23 +167,28 @@ void main() {
         find.byKey(const Key('teacher-status-card-pendingReview')),
         findsOneWidget,
       );
-      expect(find.text('ملفك قيد المراجعة'), findsOneWidget);
-      expect(find.textContaining('لا تحتاج إلى أي خطوة الآن'), findsOneWidget);
+      expect(find.text('أهلًا أ. سارة الخطيب'), findsOneWidget);
+      expect(find.text('قيد المراجعة'), findsOneWidget);
+      expect(find.text('الرياضيات • الثانوية العامة'), findsOneWidget);
       _expectNoDeveloperText();
     });
 
-    testWidgets('موثّق ⇒ «يظهر للطلاب»', (WidgetTester tester) async {
+    testWidgets('موثّق ⇒ هيدر يُظهر شارة التوثيق', (
+      WidgetTester tester,
+    ) async {
       await _pumpTeacherHome(tester, _profile(TeacherProfileStatus.verified));
 
       expect(
         find.byKey(const Key('teacher-status-card-verified')),
         findsOneWidget,
       );
-      expect(find.text('ملفك موثّق ويظهر للطلاب'), findsOneWidget);
+      expect(find.text('أهلًا أ. سارة الخطيب'), findsOneWidget);
+      expect(find.text('موثّق'), findsOneWidget);
+      expect(find.text('الرياضيات • الثانوية العامة'), findsOneWidget);
       _expectNoDeveloperText();
     });
 
-    testWidgets('مرفوض ⇒ يعرض سبب الإدارة كما كتبه المراجع', (
+    testWidgets('مرفوض ⇒ هيدر يعرض سبب الإدارة كما كتبه المراجع', (
       WidgetTester tester,
     ) async {
       await _pumpTeacherHome(
@@ -192,7 +203,9 @@ void main() {
         find.byKey(const Key('teacher-status-card-rejected')),
         findsOneWidget,
       );
-      expect(find.text('ملفك يحتاج تعديلًا'), findsOneWidget);
+      expect(find.text('أهلًا أ. سارة الخطيب'), findsOneWidget);
+      // شارة الحالة تُظهر لقب الحالة، وملاحظة الرفض تظهر سبب الإدارة.
+      expect(find.text('مرفوض'), findsOneWidget);
       expect(
         find.textContaining('النبذة تحتوي بيانات تواصل خارج التطبيق.'),
         findsOneWidget,

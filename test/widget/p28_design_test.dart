@@ -81,29 +81,30 @@ Widget _host(AppServices services) {
 
 void main() {
   group('رئيسية المدرس — الهيكل', () {
-    testWidgets('صف حالة الملف مضغوط ولا يسيطر على الشاشة', (
+    testWidgets('الهيدر المدمج مضغوط ولا يسيطر على الشاشة', (
       WidgetTester tester,
     ) async {
       usePhoneSurface(tester);
       await tester.pumpWidget(_host(_services(_profile(TeacherProfileStatus.verified))));
       await tester.pumpAndSettle();
 
-      final Finder statusCard = find.byKey(
+      final Finder header = find.byKey(
         const Key('teacher-status-card-verified'),
       );
-      expect(statusCard, findsOneWidget);
+      expect(header, findsOneWidget);
 
-      final Size cardSize = tester.getSize(statusCard);
+      final Size cardSize = tester.getSize(header);
       final Size screen = tester.view.physicalSize / tester.view.devicePixelRatio;
 
-      // 120dp سقف: الصف (أيقونة + عنوان + سطر) لا البطاقة القديمة (>220).
+      // 120dp سقف: الهيدر (صورة + اسم + شارة + المادة) لا البطاقة القديمة
+      // التي كانت تملأ نصف الشاشة.
       expect(cardSize.height, lessThanOrEqualTo(120));
       expect(
         cardSize.height / screen.height,
         lessThan(0.2),
-        reason: 'بطاقة الحالة تحتلّ أكثر من خُمس الشاشة',
+        reason: 'الهيدر يحتلّ أكثر من خُمس الشاشة',
       );
-      // ولا يظهر زر بعرض الشاشة داخل الصف.
+      // ولا يظهر زر بعرض الشاشة داخل الهيدر.
       expect(find.widgetWithText(FilledButton, 'ملفك موثّق ويظهر للطلاب'), findsNothing);
     });
 

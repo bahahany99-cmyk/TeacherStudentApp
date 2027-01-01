@@ -217,6 +217,10 @@ class _TeacherProfileBody extends StatelessWidget {
                               .map(
                                 (StudyGroup group) => GroupCard(
                                   group: group,
+                                  // (P33) الاسم المعروض من ملف المدرس نفسه —
+                                  // الأولوية `teacherProfiles.displayName` ثم
+                                  // القيمة المنقولة في مستند المجموعة.
+                                  teacherDisplayName: teacher.displayName,
                                   favoriteAction: FavoriteStar(
                                     kind: FavoriteKind.group,
                                     targetId: group.id,

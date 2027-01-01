@@ -138,6 +138,31 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     await Future<void>.delayed(const Duration(milliseconds: 250));
   }
 
+  /// اسم المدرس في بطاقة الحجز (P33): الأولوية `teacherProfiles.displayName`
+  /// ثم القيمة المنقولة في مستند الحجز. فشل القراءة (مدرس غير موثّق لا
+  /// يُقرأ للطالب) لا يُخرب البطاقة: نعود للقيمة المنقولة.
+  Widget _bookingTeacherName(BookingRequest booking) {
+    return AsyncView<TeacherProfile?>(
+      keepPreviousData: true,
+      load: () async {
+        try {
+          return await AppServicesScope.of(
+            context,
+          ).teachers.findById(booking.teacherId);
+        } on Object {
+          return null;
+        }
+      },
+      builder: (BuildContext context, TeacherProfile? profile) {
+        final String? resolved = profile?.displayName?.trim();
+        return Text(
+          resolved == null || resolved.isEmpty ? booking.teacherName : resolved,
+          style: Theme.of(context).textTheme.titleMedium,
+        );
+      },
+    );
+  }
+
   /// مجموعة المميزين: المميزون + كل الموثّقين (مكرّرة بالمعرّف، والمميّز يفوز).
   ///
   /// **لماذا الموثّقون أيضًا؟** المطلوب عشر بطاقات أسبوعيًا؛ في أسبوع يكون فيه
@@ -289,9 +314,10 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                           if (selection.isEmpty) {
                             return const EmptyState(
                               icon: Icons.workspace_premium_outlined,
-                              title: 'لا يوجد مدرسون موثّقون بعد',
-                              message: 'سيظهر هنا المدرسون الموثّقون فور '
-                                  'اعتماد ملفاتهم.',
+                              title: 'لا يوجد مدرسون مميزون حاليًا',
+                              message: 'يُختار المميزون أسبوعيًا عبر مزاد '
+                                  'التمييز؛ تصفّح كل المدرسين من تبويب '
+                                  '«المدرسون».',
                             );
                           }
                           return FeaturedTeachersStrip(
@@ -448,12 +474,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                                               crossAxisAlignment:
                                                   CrossAxisAlignment.start,
                                               children: <Widget>[
-                                                Text(
-                                                  b.teacherName,
-                                                  style: theme
-                                                      .textTheme
-                                                      .titleMedium,
-                                                ),
+                                                // (P33) الاسم المعروض: أولوية
+                                                // الملف ثم القيمة المنقولة.
+                                                _bookingTeacherName(b),
                                                 Text(
                                                   b.subject,
                                                   style: theme.textTheme
