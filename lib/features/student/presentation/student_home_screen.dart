@@ -154,9 +154,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         }
       },
       builder: (BuildContext context, TeacherProfile? profile) {
-        final String? resolved = profile?.displayName?.trim();
+        // `displayName` غير قابل للانعدام، فـ`profile?.displayName` يُنتج
+        // `String?` من `?.` الأول فقط؛ `.trim()` مباشرةً بلا `?.` إضافي.
+        final String resolved = profile?.displayName.trim() ?? '';
         return Text(
-          resolved == null || resolved.isEmpty ? booking.teacherName : resolved,
+          resolved.isEmpty ? booking.teacherName : resolved,
           style: Theme.of(context).textTheme.titleMedium,
         );
       },
