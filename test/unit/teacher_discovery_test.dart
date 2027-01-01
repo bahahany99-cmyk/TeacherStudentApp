@@ -329,9 +329,16 @@ void main() {
       final DemoTeacherRepository repository = DemoTeacherRepository();
 
       final List<TeacherProfile> featured = await repository.listFeatured();
+      // (P33) المميزون حصري للمزاد: المميزون في البيانات التجريبية هم
+      // 1 و2 و3 و5، مرتّبون حسب `featuredOrder` (1، 2، 3، 4).
       expect(
         featured.map((TeacherProfile t) => t.id),
-        <String>['demo-teacher-1', 'demo-teacher-2'],
+        <String>[
+          'demo-teacher-1',
+          'demo-teacher-2',
+          'demo-teacher-3',
+          'demo-teacher-5',
+        ],
       );
     });
   });

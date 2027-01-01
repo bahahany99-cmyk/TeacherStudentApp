@@ -117,9 +117,10 @@ void main() {
       expect(changed, isTrue, reason: 'الدوران الأسبوعي يجب أن يُغيّر القائمة');
     });
 
-    test('المميّز إداريًا يتقدّم على غيره', () {
+    test('المميّز فقط يُرشّح — غير المميز يُستبعد (حصري للمزاد)', () {
       final List<TeacherProfile> pool = <TeacherProfile>[
-        ..._pool(),
+        _teacher('regular-1', online: true),
+        _teacher('regular-2', online: true),
         _teacher('featured-1', online: true, featured: true),
       ];
 
@@ -127,7 +128,11 @@ void main() {
         pool,
         now: week1,
       );
-      expect(selection.allOnline.first.id, 'featured-1');
+      // غير المميز لا يُرشّح أبدًا (لا Fallback مجاني): يبقى المميز وحده.
+      expect(selection.allOnline.map((TeacherProfile t) => t.id), <String>[
+        'featured-1',
+      ]);
+      expect(selection.allOffline, isEmpty);
     });
 
     test('الملفات غير الموثّقة أو المخفية لا تُرشَّح', () {

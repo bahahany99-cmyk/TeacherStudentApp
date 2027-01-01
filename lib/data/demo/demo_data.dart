@@ -73,6 +73,9 @@ abstract final class DemoData {
       area: 'طنطا — الغربية',
       bio: 'تأسيس في النحو والقراءة، ومتابعة فروض المدرسة.',
       status: TeacherProfileStatus.verified,
+      // (P33) مميز — المميزون حصري للمزاد المدفوع، لذا يظهر في الشريط.
+      isFeatured: true,
+      featuredOrder: 3,
       isOnline: true,
       rating: 4.6,
       reviewsCount: 64,
@@ -100,6 +103,9 @@ abstract final class DemoData {
       area: 'أسيوط',
       bio: 'مراجعات نهائية وبنك أسئلة إلكتروني.',
       status: TeacherProfileStatus.verified,
+      // (P33) مميز — يظهر في شريط المميزين (الأونلاين).
+      isFeatured: true,
+      featuredOrder: 4,
       isOnline: true,
       governorate: 'أسيوط',
       district: 'أسيوط',
