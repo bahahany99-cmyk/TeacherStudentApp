@@ -203,6 +203,26 @@ open(path, 'w', encoding='utf-8').write(new)
 print('✓ minSdk = 23 (متطلب Firebase Auth / Firestore)')
 MINSDK
 
+# --------------------------------------------------------------------------
+# (P33) إيقاف lint الحيوي (vital) على البناء الاحترافي.
+#
+# سبب: خطوة `lintVitalAnalyzeRelease` لـ`firebase_core` تتعطل بخطأ في الأدوات
+# (NoSuchMethodError: JavaDocParser.parseDataItem / `java.util.List.removeLast()`
+# وهو API من JDK 21) على JDK 17 — عطل في Kotlin/lint المدمج مع AGP، وليس
+# خطأ lint عاديًا. لأن التعطّل حادث في `AndroidLintWorkAction` نفسه، لا يمنعه
+# `abortOnError=false`؛ الحل هو `checkReleaseBuilds=false` الذي يمنع تشغيل
+# مهام lint الحيوي لـrelease (وتُعطَّل مهام `lintVital*` للتبعيات أيضًا).
+# فحص Dart (analyze/test) يبقى حارسًا أصليًا، وهذا لا يلمس التوقيع أو الأسرار.
+# --------------------------------------------------------------------------
+GRADLE_LINT_FILE="android/app/build.gradle.kts"
+[[ -f "$GRADLE_LINT_FILE" ]] || GRADLE_LINT_FILE="android/app/build.gradle"
+if [[ "$GRADLE_LINT_FILE" == *.kts ]]; then
+  printf '\n// (P33) lint toolchain bug: لا تُشغَّل lint الحيوي على release.\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n' >> "$GRADLE_LINT_FILE"
+else
+  printf '\n// (P33) lint toolchain bug: لا تُشغَّل lint الحيوي على release.\nandroid {\n    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n}\n' >> "$GRADLE_LINT_FILE"
+fi
+echo "✓ lint: checkReleaseBuilds=false (لا lint حيوي على release)"
+
 # تحقق من أن applicationId هو المعتمد.
 GRADLE_FILE="android/app/build.gradle.kts"
 [[ -f "$GRADLE_FILE" ]] || GRADLE_FILE="android/app/build.gradle"
