@@ -201,10 +201,18 @@ Future<T> _guard<T>(Future<T> Function() action) async {
   try {
     return await withRequestTimeout(action);
   } on FirebaseException catch (error) {
+    // تسجيل السبب الحقيقي قبل الترجمة: عند رفض القواعد تظهر للواجهة رسالة
+    // عربية عامة، ودون هذا السطر يُفقد كود Firestore الحقيقي وسببه (مثل
+    // `permission-denied` مع تفاصيل الحظر) فلا يمكن تمييز سبب الرفض.
+    log(
+      'firestore request failed: code=${error.code} message=${error.message}',
+      name: 'firestore',
+    );
     throw firebaseCodeToException(error.code, debugMessage: error.message);
   } on AppException {
     rethrow;
   } catch (error) {
+    log('firestore request failed: $error', name: 'firestore');
     throw AppException(
       AppErrorKind.network,
       debugMessage: error.toString(),
@@ -4663,6 +4671,12 @@ class FirestoreAvatarRepository implements AvatarRepository {
     } on AppException {
       rethrow;
     } on FirebaseException catch (error) {
+      // نفس تسجيل [_guard]: يحفظ كود Firestore الحقيقي وسببه عند رفض القواعد
+      // بدل فقده في الترجمة العربية العامة.
+      log(
+        'avatar firestore request failed: code=${error.code} message=${error.message}',
+        name: 'avatars',
+      );
       throw firebaseCodeToException(
         error.code,
         debugMessage: error.message,

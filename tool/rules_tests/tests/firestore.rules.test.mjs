@@ -30,6 +30,7 @@ import {
   getDocs,
   query,
   runTransaction,
+  serverTimestamp,
   setDoc,
   updateDoc,
   where,
@@ -5631,6 +5632,102 @@ describe('P31 — avatars/{uid}: الاختيار الرمزي مستقل عن �
         photoPath: avatarPath('teacher-1'),
       }),
     );
+  });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// الرفع بالـ merge ودفعة حفظ الملف — الكتابة **كما يكتبها التطبيق** بالضبط
+//
+// اختبارات تطابق الحمولة الفعلية للتطبيق (لا حمولة اختبار مُبسّطة):
+// - `FirestoreAvatarRepository.upload` يكتب بـ`set(..., SetOptions(merge: true))`
+//   و`updatedAt: FieldValue.serverTimestamp()` — وهذا ما يظهر على الجهاز.
+// - `saveMyProfile` يكتب **دفعة واحدة**: `teacherProfiles/{uid}` (update) +
+//   `users/{uid}` (update displayName).
+// اختلاف الحمولة هنا عن بقية الاختبارات هو نقطة العيَب المحتملة: لو انكسرت
+// القاعدة في هذا الشكل (وليس في حمولة الاختبار المُبسّطة) ينكشف الخلل بدل
+// أن يظهر فقط على الجهاز الحقيقي.
+describe('الرفع بالـ merge ودفعة حفظ الملف — الكتابة كما يكتبها التطبيق', () => {
+  // حمولة الرفع كما يرسلها `FirestoreAvatarRepository.upload` حرفيًا.
+  const uploadPayload = (uid) => ({
+    ownerId: uid,
+    imageBase64: 'A'.repeat(128),
+    mimeType: 'image/jpeg',
+    updatedAt: serverTimestamp(),
+  });
+
+  it('رفع صورة بـ`merge` على مستند به اختيار رمزي محفوظ مسموح', async () => {
+    // مستند رمزي موجود مسبقًا (من اختيار سابق): `merge` يحفظ `presetId`.
+    await seed([
+      {
+        path: avatarPath('student-1'),
+        data: { ownerId: 'student-1', presetId: 7, updatedAt: now() },
+      },
+    ]);
+    await assertSucceeds(
+      setDoc(
+        doc(asStudent(), avatarPath('student-1')),
+        uploadPayload('student-1'),
+        { merge: true },
+      ),
+    );
+  });
+
+  it('رفع صورة بـ`merge` على مستند جديد (إنشاء) مسموح', async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(asStudent(), avatarPath('student-1')),
+        uploadPayload('student-1'),
+        { merge: true },
+      ),
+    );
+  });
+
+  it('رفع صورة بـ`merge` يُحافِظ على الاختيار الرمزي القديم في المستند', async () => {
+    await seed([
+      {
+        path: avatarPath('student-1'),
+        data: { ownerId: 'student-1', presetId: 12, updatedAt: now() },
+      },
+    ]);
+    await assertSucceeds(
+      setDoc(
+        doc(asStudent(), avatarPath('student-1')),
+        uploadPayload('student-1'),
+        { merge: true },
+      ),
+    );
+    const stored = await readAsAdmin(avatarPath('student-1'));
+    assert.equal(stored.presetId, 12);
+    assert.equal(stored.imageBase64, 'A'.repeat(128));
+  });
+
+  it('دفعة حفظ الملف (teacherProfiles + users) تمر مع صورة فعلية', async () => {
+    // صورة فعلية، ملف مسودة، ومستند حساب — كلها كما يكون على الجهاز.
+    await seed([
+      { path: avatarPath('teacher-1'), data: avatarDoc('teacher-1') },
+      {
+        path: 'teacherProfiles/teacher-1',
+        data: teacherDoc('teacher-1', { status: 'draft' }),
+      },
+      { path: 'users/teacher-1', data: userDoc('teacher-1', 'teacher') },
+    ]);
+
+    const db = asTeacher();
+    const batch = writeBatch(db);
+    batch.update(
+      doc(db, 'teacherProfiles/teacher-1'),
+      {
+        displayName: 'أ. سارة الخطيب',
+        subject: 'الرياضيات',
+        stage: 'الثانوية العامة',
+        status: 'pendingReview',
+        photoPath: avatarPath('teacher-1'),
+      },
+    );
+    batch.update(doc(db, 'users/teacher-1'), {
+      displayName: 'أ. سارة الخطيب',
+    });
+    await assertSucceeds(batch.commit());
   });
 });
 
